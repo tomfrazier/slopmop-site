@@ -6,7 +6,7 @@
   "hero_alt": "State of Slop, November 2026. One in four posts in your LinkedIn feed is slop. Slop was worst at 10pm Pacific and lightest at 1pm Pacific.",
   "layout": {
     "sensitivity_table": false,
-    "examples": false,
+    "examples": true,
     "figures": 3,
     "faq": "open"
   },
@@ -55,7 +55,22 @@
     "misses": [
       "Judging writing is subjective, and Slop Mop will get some calls wrong. Every vote that disagrees with a verdict is reviewed, and the calls it got wrong are used to tune the signs and the score.",
       "If a verdict looks badly off, email hello@slopmop.lol with the post's link."
-    ]
+    ],
+    "examples_intro": "Each pair makes the same point twice. The first trips the sign and the second says it plainly. We wrote these for this report, so they aren't anyone's real posts."
+  },
+  "examples": {
+    "empty-praise": {
+      "slop": "What an incredible week at the summit. So many amazing conversations with truly inspiring people. Grateful beyond words!",
+      "fine": "Best session at the summit: a hospital CFO showed how they cut claim denials by a third by fixing three fields on the intake form."
+    },
+    "not-x-but-y": {
+      "slop": "Hiring isn't about finding talent. It's about finding fit.",
+      "fine": "We stopped hiring for years of experience and started giving candidates a two-hour paid task. Our first-year attrition halved."
+    },
+    "engagement-bait": {
+      "slop": "Most people will scroll past this. The ones who don't will change their career. Repost if you agree ♻️",
+      "fine": "If this helped, the checklist is linked below. Tell me what you'd add to it."
+    }
   },
   "since": {
     "is_story": false,
