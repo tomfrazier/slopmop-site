@@ -21,10 +21,10 @@
     announcement: {
       show: true,
       tag: "New report",
-      text: "State of Slop, October 2026: one LinkedIn post in five was slop.",
-      shortText: "State of Slop, October 2026: 1 LinkedIn post in 5 was slop.",
+      text: "State of Slop, November 2026: one LinkedIn post in four was slop.",
+      shortText: "State of Slop, November 2026: 1 LinkedIn post in 4 was slop.",
       cta: "Read the report",
-      url: "/reports/state-of-slop-october-2026"
+      url: "/reports/state-of-slop-november-2026"
     },
     /* Social icons in the footer stay hidden until a URL is filled in. */
     social: {

@@ -24,6 +24,17 @@ and the Archivo and JetBrains Mono fonts installed locally; without them the PNG
 is skipped and says so. The header, footer and analytics tags are copied from
 how-it-works.html, so the report pages stay in step with the rest of the site.
 
+Since last month: when the calendar month before has a numbers file, the report gets a "Since last month" section after
+the overview (slop share, Likely slop share, top sign and its rank, worst and best hours, tokens read, and reader
+agreement when neither month flags it as a small sample), each against last month in whole percentage points, "about
+the same" under a point. The copy file's "since" says what makes the months unequal ("notes", shown under the table)
+and whether the change is the month's story ("is_story": only then does the share image get a line like "up from 1 in
+5 in October", worded by "share_line" if given, and the build reminds you to put it in "post" too). The latest report's
+comparison also answers "Is LinkedIn getting sloppier?" on the homepage (index.html's FAQ and its FAQPage data); the
+copy's "since.faq_answer" words it when the numbers alone would mislead, as after a scoring change. A numbers file may
+carry "previous_restated" (last month's window re-scored on this month's settings) as the source for that footnote.
+Without cairosvg, the share image can be made from the .svg with headless Chrome and the two fonts from Google Fonts.
+
 Percentages show rounded to whole numbers, and scale is given in tokens read,
 never in post counts. Sections render only when their data is there, so a later month can add sources
 (email, images, video, attachments, other networks) by listing them in "sources" and,
@@ -254,6 +265,141 @@ def dow_rows(days):
     return '<ol class="sos-rows" aria-label="Share of what people scrolled past that was slop, by day of the week">%s</ol>' % "".join(rows)
 
 
+# ---------- since last month ----------
+# Drawn only when the month before has a numbers file, so every month after the first gets it with no extra work.
+# Changes are whole percentage points between the two numbers as shown (so "up 5 points, from 20% to 25%" always adds up),
+# and anything that moved by less than a point, unrounded, is "about the same".
+
+ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth"]
+WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+
+
+def points(prev, cur):
+    """'about the same', or 'up 2 points, from 20% to 22%'."""
+    if abs(cur - prev) < 1:
+        return "about the same"
+    n = r0(cur) - r0(prev)
+    return "%s %d point%s, from %s to %s" % ("up" if n > 0 else "down", abs(n), "" if abs(n) == 1 else "s", pct(prev), pct(cur))
+
+
+def points_short(prev, cur):
+    """'about the same', or 'up 2 points'."""
+    if abs(cur - prev) < 1:
+        return "about the same"
+    n = r0(cur) - r0(prev)
+    return "%s %d point%s" % ("up" if n > 0 else "down", abs(n), "" if abs(n) == 1 else "s")
+
+
+def peak_hours(d):
+    """(worst, best) hour among the hours with enough reading, or (None, None)."""
+    hours = [x for x in (d.get("timing") or {}).get("by_hour", []) if not x.get("low_sample")]
+    if not hours:
+        return None, None
+    return max(hours, key=lambda x: x["slop_percent"]), min(hours, key=lambda x: x["slop_percent"])
+
+
+def hour_shift(a, b):
+    """How far hour label b sits from hour label a, in words."""
+    k = (int(b) - int(a) + 12) % 24 - 12
+    if k == 0:
+        return "same hour"
+    return "%s hour%s %s" % ("an" if abs(k) == 1 else WORDS[abs(k)] if abs(k) <= 10 else str(abs(k)), "" if abs(k) == 1 else "s", "later" if k > 0 else "earlier")
+
+
+def previous_month(d, months):
+    """The numbers file for the calendar month before d's, if there is one."""
+    y, m = (int(x) for x in d["month"].split("-"))
+    want = "%04d-%02d" % (y - (m == 1), 12 if m == 1 else m - 1)
+    return next((x["data"] for x in months if x["data"]["month"] == want), None)
+
+
+def compare(d, prev):
+    """The rows of "Since last month": (measure, last month, this month, change). Only measures both months have."""
+    rows = []
+    h, ph = d["headline"], prev["headline"]
+    rows.append(("Slop", pct(ph["slop_percent"]), pct(h["slop_percent"]), points(ph["slop_percent"], h["slop_percent"])))
+    rows.append(("Likely slop", pct(ph["likely_percent"]), pct(h["likely_percent"]), points(ph["likely_percent"], h["likely_percent"])))
+    t, pt = d["tells"][0], prev["tells"]
+    was = next((i for i, x in enumerate(pt) if x["id"] == t["id"]), None)
+    if was is not None:
+        rank = "still first" if was == 0 else "up from %s" % ORDINALS[was]
+        rows.append(("Top sign", "%s, %s of posts" % (e(pt[0]["name"]), pct(pt[0]["strongest_percent"])),
+                     "%s, %s of posts" % (e(t["name"]), pct(t["strongest_percent"])),
+                     "%s; %s" % (rank, points_short(pt[was]["strongest_percent"], t["strongest_percent"]))))
+    hi, lo = peak_hours(d)
+    phi, plo = peak_hours(prev)
+    if hi and phi:
+        for name, a, b in (("Worst hour", phi, hi), ("Best hour", plo, lo)):
+            rows.append((name, "%s, %s slop" % (hour12(a["label"]), pct(a["slop_percent"])), "%s, %s slop" % (hour12(b["label"]), pct(b["slop_percent"])),
+                         "%s; %s" % (hour_shift(a["label"], b["label"]), points_short(a["slop_percent"], b["slop_percent"]))))
+    r, pr = d.get("readers"), prev.get("readers")
+    if r and pr and not r.get("small_sample") and not pr.get("small_sample"):
+        rows.append(("Readers who agreed", pct(pr["agree_with_verdict_percent"]), pct(r["agree_with_verdict_percent"]),
+                     points(pr["agree_with_verdict_percent"], r["agree_with_verdict_percent"])))
+    a, b = d["totals"]["tokens_read"], prev["totals"]["tokens_read"]
+    rows.append(("Text read", "%s tokens" % tokens_short(b), "%s tokens" % tokens_short(a),
+                 "about the same" if tokens_short(a) == tokens_short(b) else "%s from %s" % ("up" if a > b else "down", tokens_short(b))))
+    return rows
+
+
+def since_section(d, c, prev):
+    """'Since last month': the comparison table, the copy's words about it, and what makes the two months unequal."""
+    s = c.get("since", {})
+    head = "<tr><td></td><th scope=\"col\">%s</th><th scope=\"col\">%s</th><th scope=\"col\">Change</th></tr>" % (
+        e(prev["period_label"].split()[0]), e(d["period_label"].split()[0]))
+    rows = "".join("<tr><th scope=\"row\">%s</th><td>%s</td><td><b>%s</b></td><td>%s</td></tr>" % (e(a), b, cc, e(ch)) for a, b, cc, ch in compare(d, prev))
+    body = paras(c, "since") + '<div class="sos-table-wrap"><table class="sos-table sos-since"><thead>%s</thead><tbody>%s</tbody></table></div>' % (head, rows)
+    body += '<p class="sos-note">Changes are in whole percentage points between the numbers as shown, and anything that moved by less than a point is “about the same”. Hours are Pacific time.</p>'
+    if s.get("notes"):
+        body += "<h3>Why the months aren't equal</h3><ul>%s</ul>" % "".join("<li>%s</li>" % e(n) for n in s["notes"])
+    return body
+
+
+def home_faq_answer(d, c, prev):
+    """'Is LinkedIn getting sloppier?', answered from the comparison, unless the copy file gives the answer."""
+    s = c.get("since", {})
+    if s.get("faq_answer"):
+        return s["faq_answer"]
+    h, ph = d["headline"], prev["headline"]
+    return "In %s, %s of the LinkedIn posts Slop Mop's readers scrolled past were slop: %s %s." % (
+        d["period_label"], pct(h["slop_percent"]),
+        "about the same as" if abs(h["slop_percent"] - ph["slop_percent"]) < 1 else points(ph["slop_percent"], h["slop_percent"]) + " since",
+        prev["period_label"])
+
+
+HOME_Q = "Is LinkedIn getting sloppier?"
+
+
+def update_home_faq(m, prev):
+    """Keeps the homepage's "Is LinkedIn getting sloppier?" (its FAQ and its FAQPage data) on the latest report's comparison."""
+    path = os.path.join(ROOT, "index.html")
+    src = open(path, encoding="utf-8").read()
+    d, c = m["data"], m["copy"]
+    answer = home_faq_answer(d, c, prev)
+    link = "/reports/%s" % d["slug"]
+    item = ('<details data-sos-faq><summary>%s</summary><div class="a"><p>%s</p><p><a href="%s">%s</a> has the numbers.</p></div></details>' % (
+        e(HOME_Q, quote=False), e(answer, quote=False), link, e(d["title"], quote=False)))
+    old = re.search(r"\n    <details data-sos-faq>.*?</details>", src)
+    if old:
+        src = src[:old.start()] + "\n    " + item + src[old.end():]
+    else:
+        # after "How does it decide whether a post is slop?", the third question
+        anchor = [mm.end() for mm in re.finditer(r"\n    <details><summary>.*?</details>", src)][2]
+        src = src[:anchor] + "\n    " + item + src[anchor:]
+    blk = re.search(r'(<script type="application/ld\+json">\n)(.*?)(\n\s*</script>)', src, re.S)
+    ld = json.loads(blk.group(2))
+    faq = next(g for g in ld["@graph"] if g.get("@type") == "FAQPage")
+    q = {"@type": "Question", "name": HOME_Q, "acceptedAnswer": {"@type": "Answer", "text": "%s %s has the numbers: %s%s" % (answer, d["title"], SITE, link)}}
+    at = next((i for i, x in enumerate(faq["mainEntity"]) if x.get("name") == HOME_Q), None)
+    if at is None:
+        faq["mainEntity"].insert(3, q)
+    else:
+        faq["mainEntity"][at] = q
+    src = src[:blk.start(2)] + json.dumps(ld, indent=2, ensure_ascii=False) + src[blk.end(2):]
+    open(path, "w", encoding="utf-8").write(src)
+    print("  updated index.html: \"%s\"" % HOME_Q)
+
+
 def figure(t):
     path = os.path.join(ROOT, "assets", "figures", t["id"] + ".html")
     if not os.path.exists(path):
@@ -264,7 +410,9 @@ def figure(t):
 
 # ---------- the report page ----------
 
-def report(d, c, head, header, footer, months):
+def report(d, c, head, header, footer, months, prev=None):
+    global TIP_IDS
+    TIP_IDS = iter(range(1, 1000))  # each page numbers its own tooltips, so rebuilding one month doesn't renumber another
     m = re.search(r'nav-cta" data-add href="([^"]+)"', header)
     store_url = m.group(1) if m else STORE_URL
     slug = d["slug"]
@@ -289,7 +437,8 @@ def report(d, c, head, header, footer, months):
         toc.append('<a href="#%s">%s</a>' % (id_, e(name)))
         sections.append('<section id="%s">\n<h2>%s</h2>\n%s\n</section>' % (id_, e(name), body))
 
-    add("overview", "One post in five",
+    n_in = r0(100 / h["slop_percent"])
+    add("overview", c.get("overview_title") or "One post in %s" % (WORDS[n_in] if n_in < len(WORDS) else n_in),
         paras(c, "overview") + verdict_bar(d["verdicts"][sens], "Verdicts per post at %s sensitivity" % sens) +
         '<div class="sos-stats">%s</div>' % "".join(
             '<div class="sos-stat"><span class="mono">%s</span><b>%s</b></div>' % (a, b) for a, b in (
@@ -297,6 +446,9 @@ def report(d, c, head, header, footer, months):
                 ("median score", "%d<small> / 100</small>" % r0(d["score"]["median"])),
                 ("scored 70 or more", pct(d["score"]["share_scoring_70_plus"]))))
         + "<h3>The same posts at each sensitivity</h3>" + sensitivity_table(d["verdicts"], sens))
+
+    if prev:
+        add("since", "Since last month", since_section(d, c, prev))
 
     if c.get("callout"):
         toc.append('<a href="#judges-writing">%s</a>' % e(c["callout"]["title"]))
@@ -351,10 +503,12 @@ def report(d, c, head, header, footer, months):
         "<li><strong>Calibrated decisions.</strong> Each sign gets a strength from 0 to 1 and counts as strong at %s or more. Verdicts are probabilistic, and any reader can override one in their own feed.</li>"
         "<li><strong>Content only.</strong> Slop Mop scores the writing in a post. It never scores the person who wrote it or the person reading it.</li>"
         "<li><strong>Rounding.</strong> Percentages are rounded to whole numbers, so some sets don't add up to exactly 100.</li>"
-        "<li><strong>Left out.</strong> About %s of posts, seen at the very end of the window, weren't scored in time for this report.</li>"
+        "%s"
         "</ul>") % (
         range_long(w), w["days"], e(w["basis"]), tokens_short(tot["tokens_read"]), token_tip(tot["tokens_read"]), src,
-        sens.capitalize(), d["thresholds"]["strong_tell"], pct(tot["not_yet_scored_percent"]))
+        sens.capitalize(), d["thresholds"]["strong_tell"],
+        "<li><strong>Left out.</strong> About %s of posts, seen at the very end of the window, weren't scored in time for this report.</li>" % pct(tot["not_yet_scored_percent"])
+        if tot.get("not_yet_scored_percent") else "")
     ai = ""
     if c.get("sections", {}).get("ai"):
         ai = '<h3 id="ai-note">How AI fits in</h3>' + paras(c, "ai") + (
@@ -369,10 +523,11 @@ def report(d, c, head, header, footer, months):
                 "<details><summary>%s</summary><div class=\"a\"><p>%s</p></div></details>" % (e(q), e(a)) for q, a in g["items"])
         add("faq", "Questions and answers", body)
 
-    past = [m for m in months if m["slug"] != slug]
     more = ""
-    if past:
-        more = '<h3>Earlier reports</h3><ul>%s</ul>' % "".join('<li><a href="%s">%s</a></li>' % (m["slug"], e(m["period_label"])) for m in past)
+    for name, group in (("Later reports", [m for m in months if m["data"]["month"] > d["month"]]),
+                        ("Earlier reports", [m for m in months if m["data"]["month"] < d["month"]])):
+        if group:
+            more += '<h3>%s</h3><ul>%s</ul>' % (name, "".join('<li><a href="%s">%s</a></li>' % (m["slug"], e(m["period_label"])) for m in group))
     add("next", "Next month",
         "<p>A new State of Slop comes out every month. Get it by email with the form below. <a href=\"/state-of-slop\">slopmop.lol/state-of-slop</a> always opens the latest one, and <a href=\"./\">every report</a> stays at its own address.</p>" + more)
 
@@ -556,7 +711,21 @@ def hour12(label):
     return "%d%s" % (hr % 12 or 12, "am" if hr < 12 else "pm")
 
 
-def hero_svg(d, c):
+def change_line(d, c, prev):
+    """The share image's (and the post's) line about last month, e.g. "up from 1 in 5", or "" when the change isn't the
+    month's story. The copy file decides: "since": {"is_story": true}, with "share_line" to word it differently."""
+    s = c.get("since", {})
+    if not prev or not s.get("is_story"):
+        return ""
+    if s.get("share_line"):
+        return s["share_line"]
+    a, b = one_in(prev["headline"]["slop_percent"]), one_in(d["headline"]["slop_percent"])
+    if a == b:
+        return "about the same as %s" % prev["period_label"].split()[0]
+    return "%s from %s in %s" % ("up" if d["headline"]["slop_percent"] > prev["headline"]["slop_percent"] else "down", a, prev["period_label"].split()[0])
+
+
+def hero_svg(d, c, prev=None):
     """The share image: what a reader runs into, not the numbers behind it."""
     w = d["window"]
     sh = c.get("share", {})
@@ -588,8 +757,11 @@ def hero_svg(d, c):
             out.append('<path d="M%d %d h34" stroke="#E6E9EC" stroke-width="6" stroke-linecap="round"/>' % (x + 40, y0 + 26))
             for j, ln in enumerate((72, 62, 44)):
                 out.append('<path d="M%d %d h%d" stroke="#D5DADF" stroke-width="6" stroke-linecap="round"/>' % (x + 14, y0 + 56 + 17 * j, ln))
+    line = change_line(d, c, prev)
+    if line:
+        out.append('<text x="64" y="506" font-family="Archivo" font-weight="600" font-size="24" fill="#7A5A00">%s</text>' % e(line))
     if sh.get("footnote"):
-        out.append('<text x="64" y="512" font-family="JetBrains Mono" font-size="15" fill="#6E757D">* %s</text>' % e(sh["footnote"]))
+        out.append('<text x="64" y="%d" font-family="JetBrains Mono" font-size="15" fill="#6E757D">* %s</text>' % (534 if line else 512, e(sh["footnote"])))
 
     # right: one clock, red hand on the worst hour, blue on the best
     tm = d.get("timing") or {}
@@ -730,9 +902,13 @@ def main(argv):
         if only and d["month"] != only:
             continue
         out = os.path.join(DIR, d["slug"] + ".html")
-        open(out, "w", encoding="utf-8").write(report(d, c, head, header, footer, months))
+        prev = previous_month(d, months)
+        open(out, "w", encoding="utf-8").write(report(d, c, head, header, footer, months, prev))
         print("  wrote", os.path.relpath(out, ROOT))
-        svg = hero_svg(d, c)
+        svg = hero_svg(d, c, prev)
+        line = change_line(d, c, prev)
+        if line and line not in c.get("post", ""):
+            print("  note: the change is this month's story, so the post should carry it too: \"%s\"" % line)
         open(os.path.join(DIR, d["slug"] + ".svg"), "w", encoding="utf-8").write(svg)
         write_png(svg, os.path.join(DIR, d["slug"] + ".png"))
     out = os.path.join(DIR, "index.html")
@@ -743,6 +919,9 @@ def main(argv):
     open(out, "w", encoding="utf-8").write(latest_redirect(months[0]))
     print("  wrote", os.path.relpath(out, ROOT), "->", months[0]["slug"])
     update_sitemap(months)
+    prev = previous_month(months[0]["data"], months)
+    if prev:
+        update_home_faq(months[0], prev)
     announce.run()  # the announcement bar, from SITE.announcement in assets/site.js (left off the page it links to)
     csp.run()  # the new pages' inline scripts need their hashes in each page's Content-Security-Policy
 
