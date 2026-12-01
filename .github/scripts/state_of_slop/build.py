@@ -410,6 +410,16 @@ def figure(t):
 
 # ---------- the report page ----------
 
+# What a report shows, set per month by a "layout" object in its copy file; anything left out uses these, so an earlier
+# month's page stays as it was published.
+LAYOUT = {
+    "sensitivity_table": True,  # "The same posts at each sensitivity"
+    "examples": True,           # "What they look like": a pair we wrote for each sign in the copy's "examples"
+    "figures": 2,               # the top signs that get their interactive figure (assets/figures/<id>.html)
+    "faq": "accordion",         # "accordion" (click to open) or "open" (every question and answer shown)
+}
+
+
 def report(d, c, head, header, footer, months, prev=None):
     global TIP_IDS
     TIP_IDS = iter(range(1, 1000))  # each page numbers its own tooltips, so rebuilding one month doesn't renumber another
@@ -429,6 +439,7 @@ def report(d, c, head, header, footer, months, prev=None):
     ex = c.get("examples", {})
     sens = d.get("sensitivity", "moderate")
     tm = d.get("timing") or {}
+    lay = dict(LAYOUT, **c.get("layout", {}))
 
     sections = []
     toc = []
@@ -445,7 +456,7 @@ def report(d, c, head, header, footer, months, prev=None):
                 ("average score", "%d<small> / 100</small>" % r0(d["score"]["average"])),
                 ("median score", "%d<small> / 100</small>" % r0(d["score"]["median"])),
                 ("scored 70 or more", pct(d["score"]["share_scoring_70_plus"]))))
-        + "<h3>The same posts at each sensitivity</h3>" + sensitivity_table(d["verdicts"], sens))
+        + ("<h3>The same posts at each sensitivity</h3>" + sensitivity_table(d["verdicts"], sens) if lay["sensitivity_table"] else ""))
 
     if prev:
         add("since", "Since last month", since_section(d, c, prev))
@@ -457,14 +468,19 @@ def report(d, c, head, header, footer, months, prev=None):
     body = paras(c, "tells") + tell_rows(tells) + (
         '<p class="sos-note">“Strongest sign in” is the share of all posts where that sign scored highest. '
         '“Strong in slop” is the share of slop posts where it scored %s or more.</p>' % d["thresholds"]["strong_tell"])
-    shown = [t for t in tells if t["id"] in ex]
+    shown = [t for t in tells if t["id"] in ex] if lay["examples"] else []
+    if not lay["examples"]:
+        # no examples: the top signs with a figure, each named with its share and what it is
+        for t in [t for t in tells[:lay["figures"]] if figure(t)]:
+            body += '<h4>%s <span class="mono">%s of posts</span></h4><p>%s</p>%s' % (
+                e(t["name"]), pct(t["strongest_percent"]), e(t["description"]), figure(t))
     if shown:
         body += "<h3>What they look like</h3>"
         if c.get("sections", {}).get("examples_intro"):
             body += para(c["sections"]["examples_intro"])
         for i, t in enumerate(shown):
             body += '<h4>%s <span class="mono">%s of posts</span></h4><p>%s</p>%s%s' % (
-                e(t["name"]), pct(t["strongest_percent"]), e(t["description"]), example_pair(ex[t["id"]]), figure(t) if i < 2 else "")
+                e(t["name"]), pct(t["strongest_percent"]), e(t["description"]), example_pair(ex[t["id"]]), figure(t) if i < lay["figures"] else "")
     body += '<p><a href="../how-it-works.html#tells">All nine signs, with examples</a></p>'
     add("tells", "The signs that showed up most", body)
     sections.append(join(d, c, store_url))
@@ -519,6 +535,10 @@ def report(d, c, head, header, footer, months, prev=None):
     if faq:
         body = ""
         for g in c["faq"]:
+            if lay["faq"] == "open":
+                items = "".join('<div class="faq-q"><h4>%s</h4><div class="a"><p>%s</p></div></div>' % (e(q), e(a)) for q, a in g["items"])
+                body += "<h3>%s</h3>" % e(g["group"]) + '<div class="faq faq-open">%s</div>' % items
+                continue
             body += "<h3>%s</h3>" % e(g["group"]) + '<div class="faq">%s</div>' % "".join(
                 "<details><summary>%s</summary><div class=\"a\"><p>%s</p></div></details>" % (e(q), e(a)) for q, a in g["items"])
         add("faq", "Questions and answers", body)
@@ -657,7 +677,7 @@ def report(d, c, head, header, footer, months, prev=None):
 def archive(months, head, header, footer):
     items = "".join(
         '<li class="sos-arch"><a href="{slug}"><img src="{slug}.png" width="1200" height="630" alt="" loading="lazy"><span class="mono">{period}</span><b>{headline}</b><span>{dek}</span></a></li>'.format(
-            slug=m["slug"], period=e(range_short(m["data"]["window"])), headline=e(m["headline"]), dek=e(m["dek"])) for m in months)
+            slug=m["slug"], period=e(range_short(m["data"]["window"])), headline=e(m["headline"]), dek=e(m["teaser"])) for m in months)
     desc = "Slop Mop's reports on what people scroll past. Every month, State of Slop shows how much of it was slop, the signs that showed up most, and when slop peaked."
     url = SITE + "/reports/"
     img = "%s/reports/%s.png" % (SITE, months[0]["slug"])
@@ -831,7 +851,9 @@ def load_months():
         cp = os.path.join(DATA, m.group(1) + ".copy.json")
         c = json.load(open(cp, encoding="utf-8")) if os.path.exists(cp) else {}
         d["month"] = m.group(1)
-        months.append({"data": d, "copy": c, "slug": d["slug"], "period_label": d["period_label"], "headline": c.get("headline", d["title"]), "dek": c.get("dek", "")})
+        months.append({"data": d, "copy": c, "slug": d["slug"], "period_label": d["period_label"], "headline": c.get("headline", d["title"]), "dek": c.get("dek", ""),
+                       # the archive's line under the headline: "teaser" when the copy has one, written to make people click
+                       "teaser": c.get("teaser") or c.get("dek", "")})
     return months
 
 

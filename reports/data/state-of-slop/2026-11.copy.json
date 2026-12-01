@@ -1,8 +1,15 @@
 {
   "headline": "One LinkedIn post in four was slop",
   "dek": "In November, Slop Mop read 104 million tokens of LinkedIn posts, after LinkedIn's own feed filtering had done its work. One post in four was slop, on a stricter bar we set in the middle of the month. Here's what changed since October and what didn't, the signs slop showed most, and when it peaked.",
+  "teaser": "Did LinkedIn get sloppier in November, or did we get stricter? What changed since October, the three signs that gave slop away, and the one hour your feed is at its worst.",
   "description": "November 2026: one LinkedIn post in four was slop, on a stricter bar set mid-month. What changed since October, the signs that showed up most, and the hours and days slop peaked.",
   "hero_alt": "State of Slop, November 2026. One in four posts in your LinkedIn feed is slop. Slop was worst at 10pm Pacific and lightest at 1pm Pacific.",
+  "layout": {
+    "sensitivity_table": false,
+    "examples": false,
+    "figures": 3,
+    "faq": "open"
+  },
   "callout": {
     "title": "Slop Mop judges the writing",
     "lead": "AI writing can be good. Human writing can be bad. So a post never gets folded just because it reads as AI-written. Slop Mop looks at the writing itself, so you read only the posts worth your time.",
@@ -27,17 +34,16 @@
   "sections": {
     "overview": [
       "At the default sensitivity, 76% of posts looked fine, 16% were possibly slop and 8% were likely slop. That's measured after LinkedIn's own feed filtering, so it's what actually reached people's feeds.",
-      "The average post scored 27 out of 100, and the median 22. On Mild, 18% of posts count as slop. Since 16 November, Aggressive uses the same bar as Moderate on LinkedIn, so it gives the same 25%. Everything else on this page uses Moderate, the default."
+      "The average post scored 27 out of 100, and the median 22. On Mild, 18% of posts count as slop."
     ],
     "since": [
       "This is the first State of Slop that can look back a month. On the published numbers, slop went from one LinkedIn post in five in October to one in four in November.",
-      "Most of that rise is ours, not LinkedIn's. On 16 November we lowered the bar a LinkedIn post has to clear to count as slop. Scored on the new bar, October's own window comes out at 25% slop, about the same as November. The notes under the table say what else differs between the two months."
+      "Most of that rise is ours, not LinkedIn's. On 16 November we lowered the bar a LinkedIn post has to clear to count as slop. Scored on the new bar, October's own window comes out at 25% slop, about the same as November."
     ],
     "tells": [
       "Empty praise was again the strongest sign, in 32% of posts: “game-changer”, “incredible”, “so proud”, with nothing said about what or why.",
       "“Not X, but Y” stayed a close second at 30%. It knocks down a claim nobody made so the real point sounds like a reveal. Then comes the same long drop as October, to Engagement bait at 11% and Scroll-stopper at 8%."
     ],
-    "examples_intro": "Each pair makes the same point twice. The first trips the sign and the second says it plainly. We wrote these for this report, so they aren't anyone's real posts.",
     "timing": [
       "Slop still peaks late at night, Pacific time. 10pm was the worst hour at 31%, and every hour from 10pm through 1am ran at 26% or more. The cleanest hour was 1pm, at 19%.",
       "This month the report can split by day too. Friday was the cleanest day, at 21%. The other six were close together, from 23% on Sunday to 26% on Saturday, so no one day stands out as the sloppiest.",
@@ -53,28 +59,7 @@
   },
   "since": {
     "is_story": false,
-    "notes": [
-      "A new bar for slop. On 16 November we lowered the score a LinkedIn post needs to count as slop. Every November post is scored on the new bar, and October's report used the old one. Scored on the new bar, October's window is 25% slop and 10% likely slop, so most of the rise in the table comes from the new bar, not from the feed. Readers saw the old bar in their own feeds until 16 November.",
-      "Different windows. October's report covered 27 September to 27 October, a rolling 30 days. November's covers the calendar month, 1 to 30 November, Pacific time. The last days of October fall in neither report.",
-      "Different sources. About 1% of October's posts came from early testing on other sites. November is LinkedIn only.",
-      "Different clocks. October's hours were Pacific daylight time. Clocks went back on 1 November, so November's are Pacific standard time. Both are local clock hours in the Pacific time zone.",
-      "Reader agreement is left out this month. Too few readers voted in November to say anything about it."
-    ],
     "faq_answer": "Not that we can tell yet. Our November report shows 25% of LinkedIn posts as slop, against 20% in October, but most of that rise comes from a stricter bar for slop we set on 16 November. Scored on the same bar, October comes out about the same as November. We'll know more after a few months on the same bar."
-  },
-  "examples": {
-    "empty-praise": {
-      "slop": "What an incredible week at the summit. So many amazing conversations with truly inspiring people. Grateful beyond words!",
-      "fine": "Best session at the summit: a hospital CFO showed how they cut claim denials by a third by fixing three fields on the intake form."
-    },
-    "not-x-but-y": {
-      "slop": "Hiring isn't about finding talent. It's about finding fit.",
-      "fine": "We stopped hiring for years of experience and started giving candidates a two-hour paid task. Our first-year attrition halved."
-    },
-    "engagement-bait": {
-      "slop": "Most people will scroll past this. The ones who don't will change their career. Repost if you agree ♻️",
-      "fine": "If this helped, the checklist is linked below. Tell me what you'd add to it."
-    }
   },
   "share": {
     "big": "1 in 4",
