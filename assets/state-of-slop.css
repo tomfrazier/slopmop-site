@@ -36,6 +36,10 @@
 .sos-table td { font-family: var(--font-mono); }
 .sos-table .sos-current { background: var(--surface-page); }
 .sos-table th .mono { font-size: var(--text-3xs); color: var(--text-faint); margin-left: 6px; }
+/* Since last month: words in every cell, so they wrap and read as text; the numbers stay mono */
+.sos-since th, .sos-since td { white-space: normal; vertical-align: top; }
+.sos-since td { font-family: inherit; }
+.sos-since td:last-child { color: var(--text-muted, inherit); }
 
 /* callout: the writing, not the writer */
 .sos-callout { margin: var(--space-9) 0; padding: var(--space-8); max-width: 70ch; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--border-hairline); display: grid; gap: var(--space-5); }
