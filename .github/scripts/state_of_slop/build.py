@@ -176,10 +176,21 @@ def sensitivity_table(verdicts, current):
             '<th scope="col">Likely slop</th></tr></thead><tbody>%s</tbody></table></div>') % "".join(rows)
 
 
-def callout(co):
+QUADRANTS = (("person_fine", "person_slop"), ("ai_fine", "ai_slop"))  # the callout's rows (person, AI) by its columns (worth your time, slop)
+
+
+def callout(co, quadrants=None, period=None):
+    """The person/AI by worth-your-time/slop matrix. With the numbers file's ai.quadrants, each cell also shows its share
+    of all posts, and a line under the table says what the shares are."""
     head = "".join("<th scope=\"col\">%s</th>" % e(x) for x in co["cols"])
-    rows = "".join("<tr><th scope=\"row\">%s</th>%s</tr>" % (e(r[0]), "".join(
-        '<td><span class="sos-pill sos-pill-%s">%s</span></td>' % ("shown" if x == "Shown" else "folded", e(x)) for x in r[1:])) for r in co["rows"])
+
+    def cell(i, j, x):
+        share = '<b class="sos-pill-pct mono">%s</b>' % pct(quadrants[QUADRANTS[i][j]]) if quadrants else ""
+        return '<td><span class="sos-pill sos-pill-%s">%s%s</span></td>' % ("shown" if x == "Shown" else "folded", e(x), share)
+    rows = "".join("<tr><th scope=\"row\">%s</th>%s</tr>" % (e(r[0]), "".join(cell(i, j, x) for j, x in enumerate(r[1:])))
+                   for i, r in enumerate(co["rows"]))
+    if quadrants:
+        co = dict(co, note="Shares of all LinkedIn posts in %s. “Written with AI” means Slop Mop read the post as AI-likely. %s" % (period, co["note"]))
     return ('<aside class="sos-callout" aria-labelledby="sos-callout-h"><h2 id="sos-callout-h">%s</h2><p class="sos-callout-lead">%s</p>'
             '<div class="sos-table-wrap"><table class="sos-matrix"><thead><tr><td></td>%s</tr></thead><tbody>%s</tbody></table></div>'
             '<p class="sos-callout-note">%s <a href="#ai-note">How AI fits in</a></p></aside>') % (
@@ -463,7 +474,7 @@ def report(d, c, head, header, footer, months, prev=None):
 
     if c.get("callout"):
         toc.append('<a href="#judges-writing">%s</a>' % e(c["callout"]["title"]))
-        sections.append('<div id="judges-writing">%s</div>' % callout(c["callout"]))
+        sections.append('<div id="judges-writing">%s</div>' % callout(c["callout"], (d.get("ai") or {}).get("quadrants"), d["period_label"]))
 
     body = paras(c, "tells") + tell_rows(tells) + (
         '<p class="sos-note">“Strongest sign in” is the share of all posts where that sign scored highest. '

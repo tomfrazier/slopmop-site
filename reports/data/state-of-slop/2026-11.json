@@ -348,7 +348,13 @@
     "ai_likely_percent": 61.4,
     "fine_among_ai_likely_percent": 66.8,
     "slop_not_ai_likely_percent": 16.7,
-    "threshold": 0.5
+    "threshold": 0.5,
+    "quadrants": {
+      "person_fine": 34.5,
+      "person_slop": 4.1,
+      "ai_fine": 41.0,
+      "ai_slop": 20.4
+    }
   },
   "previous_restated": {
     "note": "Last month's window re-scored on this month's settings, for the footnote on a scoring change. The comparison itself uses last month's published file.",
